@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจำลองสื่อการสอน 7-Segment</title>
+    <style>
+        /* กำหนดตัวแปรสีระดับโกลบอล (CSS Variables) */
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: #1e293b;
+            --led-off: #334155;
+            --led-on: #10b981;
+            --led-glow: rgba(16, 185, 129, 0.6);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #3b82f6;
+            --danger: #ef4444;
+            --input-bg: #0f172a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .dashboard {
+            background-color: var(--panel-bg);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            max-width: 800px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr 1fr; /* แบ่ง 2 คอลัมน์บนจอใหญ่ */
+            }
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            text-align: center;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .header-title h1 {
+            font-size: 1.8rem;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+
+        .header-title p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* ----- ส่วน Header Top (โลโก้ + ชื่อเรื่อง) ----- */
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .header-title {
+            flex-grow: 1;
+            text-align: center;
+            padding: 0 10px;
+        }
+
+        .university-logo-box {
+            width: 180px;
+            height: 180px;
+            background-color: transparent;
+            border: none; /* ลบเส้นขอบประออก เพื่อไม่ให้กวนพื้นหลังของภาพ SVG */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .university-logo-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* ให้โลโก้แสดงผลเต็มใบไม่ถูกตัด */
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        /* ----- ส่วนกรอกชื่อนักเรียน (เพิ่มใหม่) ----- */
+        .student-name-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 10px;
+            width: 100%;
+            max-width: 500px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px 20px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+        }
+
+        .student-name-container label {
+            color: var(--accent);
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .student-name-input {
+            width: 100%;
+            padding: 10px 15px;
+            font-size: 1rem;
+            background-color: var(--input-bg);
+            border: 1px solid #475569;
+            border-radius: 6px;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .student-name-input:focus {
+            border-color: var(--accent);
+        }
+
+        /* ปรับขนาดให้พอดีบนจอมือถือ */
+        @media (max-width: 600px) {
+            .university-logo-box {
+                width: 60px;
+                height: 60px;
+            }
+            .header-title h1 {
+                font-size: 1.3rem;
+            }
+            .header-title p {
+                font-size: 0.8rem;
+            }
+        }
+
+        /* ส่วนแสดงผล 7-Segment */
+        .display-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #0b1120;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: inset 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .segment-container {
+            position: relative;
+            width: 140px;
+            height: 240px;
+            margin-bottom: 1.5rem;
+        }
+
+        .segment {
+            position: absolute;
+            background-color: var(--led-off);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .segment span {
+            color: rgba(255, 255, 255, 0.2);
+            font-size: 12px;
+            font-weight: bold;
+            pointer-events: none;
+        }
+
+        .segment:hover {
+            filter: brightness(1.3);
+            transform: scale(1.02);
+        }
+
+        .segment.on {
+            background-color: var(--led-on);
+            box-shadow: 0 0 15px var(--led-on), 0 0 30px var(--led-glow);
+        }
+
+        .segment.on span {
+            color: rgba(0, 0, 0, 0.5);
+        }
+
+        /* ตำแหน่งและขนาดของแกนต่างๆ */
+        .h { width: 80px; height: 16px; left: 30px; }
+        .v { width: 16px; height: 80px; }
+
+        .seg-a { top: 0; }
+        .seg-b { top: 20px; right: 10px; }
+        .seg-c { bottom: 20px; right: 10px; }
+        .seg-d { bottom: 0; }
+        .seg-e { bottom: 20px; left: 10px; }
+        .seg-f { top: 20px; left: 10px; }
+        .seg-g { top: 112px; left: 30px; }
+
+        /* ผลลัพธ์ตัวเลขใหญ่ */
+        .output-number {
+            font-size: 4rem;
+            font-weight: bold;
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 16px;
+        }
+
+        /* ส่วนแผงควบคุม (Input) */
+        .control-section {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: 1.5rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .input-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            background-color: var(--input-bg);
+            border: 2px solid #334155;
+            border-radius: 8px;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s;
+            letter-spacing: 2px;
+        }
+
+        .text-input:focus {
+            border-color: var(--accent);
+        }
+
+        .btn-clear {
+            background-color: #334155;
+            color: var(--text-main);
+            border: none;
+            padding: 12px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-weight: 600;
+        }
+
+        .btn-clear:hover { background-color: var(--danger); color: white; }
+
+        /* แผงแสดงสถานะ Logic */
+        .logic-panel {
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .logic-panel h3 {
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            color: var(--text-muted);
+        }
+
+        .logic-table {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .logic-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .logic-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .logic-value {
+            color: var(--accent);
+            background: rgba(59, 130, 246, 0.1);
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+        .logic-value.active {
+            color: var(--led-on);
+            background: rgba(16, 185, 129, 0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <main class="dashboard">
+        <header class="header">
+            <div class="header-top">
+                
+                <div class="university-logo-box">
+                    <img src="1.svg" alt="โลโก้มหาวิทยาลัย">
+                </div>
+
+                <div class="header-title">
+                    <h1>กิจกรรมทดลอง 7-Segment</h1>
+                    <p>ค้นหาตัวเลขโดยการคลิกที่แท่งไฟ หรือพิมพ์ตัวอักษร a-g</p>
+                </div>
+
+                <div class="university-logo-box">
+                    <img src="2.svg" alt="โลโก้คณะ">
+                </div>
+                
+            </div>
+
+            <!-- กล่องสำหรับพิมพ์ชื่อผู้เรียน (เพิ่มใหม่) -->
+            <div class="student-name-container">
+                <label for="studentName">ข้อมูลผู้เรียน:</label>
+                <input type="text" id="studentName" class="student-name-input" placeholder="ระบุ ชื่อ-นามสกุล / เลขที่" autocomplete="off">
+            </div>
+        </header>
+
+        <!-- ส่วนแสดงผล (ซ้าย) -->
+        <section class="display-section">
+            <div class="segment-container" id="segmentDisplay">
+                <div class="segment h seg-a" data-id="a"><span>a</span></div>
+                <div class="segment v seg-b" data-id="b"><span>b</span></div>
+                <div class="segment v seg-c" data-id="c"><span>c</span></div>
+                <div class="segment h seg-d" data-id="d"><span>d</span></div>
+                <div class="segment v seg-e" data-id="e"><span>e</span></div>
+                <div class="segment v seg-f" data-id="f"><span>f</span></div>
+                <div class="segment h seg-g" data-id="g"><span>g</span></div>
+            </div>
+            <div class="output-number" id="resultNumber">-</div>
+        </section>
+
+        <!-- ส่วนควบคุมและสถานะ (ขวา) -->
+        <section class="control-section">
+            <div class="input-group">
+                <label class="input-label" for="letterInput">พิมพ์ตัวอักษรที่ต้องการเปิดไฟ (เช่น a b c):</label>
+                <input type="text" id="letterInput" class="text-input" placeholder="พิมพ์ a-g ที่นี่..." autocomplete="off">
+                <button class="btn-clear" id="btnClear">ปิดไฟทั้งหมด (Clear)</button>
+            </div>
+
+            <div class="logic-panel">
+                <h3>สถานะลอจิก (Logic State)</h3>
+                <div class="logic-table" id="logicTable">
+                    <!-- ตาราง Logic จะถูกสร้างด้วย JavaScript -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const appState = {
+            segments: { a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0 }
+        };
+
+        const digitPatterns = [
+            '1111110', // 0
+            '0110000', // 1
+            '1101101', // 2
+            '1111001', // 3
+            '0110011', // 4
+            '1011011', // 5
+            '1011111', // 6
+            '1110000', // 7
+            '1111111', // 8
+            '1111011'  // 9
+        ];
+
+        const segmentsElements = document.querySelectorAll('.segment');
+        const resultNumberEl = document.getElementById('resultNumber');
+        const logicTableEl = document.getElementById('logicTable');
+        const letterInputEl = document.getElementById('letterInput');
+        const btnClear = document.getElementById('btnClear');
+
+        function initApp() {
+            createLogicTable();
+            bindEvents();
+            renderUI(true); // วาดหน้าจอครั้งแรก
+        }
+
+        function createLogicTable() {
+            const keys = Object.keys(appState.segments);
+            logicTableEl.innerHTML = keys.map(key => `
+                <div class="logic-item">
+                    <span class="logic-label">${key}</span>
+                    <span class="logic-value" id="logic-val-${key}">0</span>
+                </div>
+            `).join('');
+        }
+
+        function bindEvents() {
+            // เมื่อคลิกที่แท่งไฟ
+            segmentsElements.forEach(el => {
+                el.addEventListener('click', (e) => {
+                    const segId = e.currentTarget.getAttribute('data-id');
+                    appState.segments[segId] = appState.segments[segId] === 0 ? 1 : 0;
+                    renderUI(true); 
+                });
+            });
+
+            // เมื่อพิมพ์ในช่อง Text Input (ช่องควบคุมหลอดไฟ)
+            letterInputEl.addEventListener('input', (e) => {
+                const val = e.target.value.toLowerCase();
+                const matchedChars = val.match(/[a-g]/g) || [];
+                const activeSegs = [...new Set(matchedChars)]; // ตัดตัวซ้ำ
+
+                Object.keys(appState.segments).forEach(key => appState.segments[key] = 0);
+                
+                activeSegs.forEach(char => {
+                    appState.segments[char] = 1;
+                });
+
+                renderUI(false); 
+            });
+
+            // เมื่อกดปุ่ม Clear
+            btnClear.addEventListener('click', () => {
+                Object.keys(appState.segments).forEach(key => appState.segments[key] = 0);
+                renderUI(true);
+            });
+        }
+
+        function renderUI(updateInput) {
+            let currentPattern = '';
+            let activeLetters = [];
+
+            segmentsElements.forEach(el => {
+                const segId = el.getAttribute('data-id');
+                const isOn = appState.segments[segId] === 1;
+                
+                el.classList.toggle('on', isOn);
+                
+                const logicValEl = document.getElementById(`logic-val-${segId}`);
+                logicValEl.textContent = appState.segments[segId];
+                logicValEl.classList.toggle('active', isOn);
+
+                currentPattern += appState.segments[segId];
+                if (isOn) activeLetters.push(segId);
+            });
+
+            if (updateInput) {
+                letterInputEl.value = activeLetters.sort().join(' ');
+            }
+
+            const matchedNumber = digitPatterns.indexOf(currentPattern);
+            
+            if (currentPattern === '0000000') {
+                resultNumberEl.textContent = '-';
+                resultNumberEl.style.color = 'var(--text-muted)';
+            } else if (matchedNumber !== -1) {
+                resultNumberEl.textContent = matchedNumber;
+                resultNumberEl.style.color = 'var(--led-on)';
+            } else {
+                resultNumberEl.textContent = '?';
+                resultNumberEl.style.color = 'var(--danger)';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>

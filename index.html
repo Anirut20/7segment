@@ -1,610 +1,509 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-theme="dark">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบจำลองสื่อการสอน 7-Segment (วงจรไฟฟ้า)</title>
+    <title>ระบบจำลองวงจร 7-Segment (Dark & Formal)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
     <style>
-        /* กำหนดตัวแปรสีระดับโกลบอล (CSS Variables) */
-        :root {
-            --bg-dark: #0f172a;
-            --panel-bg: #1e293b;
-            --led-off: #1e293b; /* สีหลอดไฟตอนดับ (กลืนกับพื้นหลัง) */
-            --led-on: #ef4444; /* เปลี่ยนหลอด 7-Segment เป็นสีแดงตามภาพอ้างอิง */
-            --led-glow: rgba(239, 68, 68, 0.4);
-            --wire-off: #475569;
-            --wire-on: #22c55e; /* สายไฟสีเขียว */
-            --wire-gnd: #ef4444; /* สายกราวสีแดง */
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent: #3b82f6;
-            --danger: #ef4444;
-            --input-bg: #0f172a;
+        :root[data-theme="dark"] {
+            --primary-color: #00f0ff;      /* Cyan Tech */
+            --bg-color: #050914;           /* Very dark blue/black background */
+            --panel-bg: rgba(15, 23, 42, 0.8); /* Translucent dark blue panels */
+            --red-active: #ff003c;         /* Neon Red for LED */
+            --red-inactive: #2d0a0a;       /* Dark Red/Black for LED off */
+            --led-glow: rgba(255, 0, 60, 0.8);
+            --border-color: #1e293b;
+            --text-color: #e2e8f0;         /* Light Gray Text */
+            --wire-off: #334155;           /* Dull Gray for inactive wires */
+            
+            --bg-pattern: linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+            --panel-shadow: 0 0 20px rgba(0, 0, 0, 0.8), inset 0 0 15px rgba(0, 240, 255, 0.05);
+            --panel-backdrop: blur(10px);
+            --input-bg: #0b1120;
+            --input-focus-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+            
+            --button-bg: rgba(0, 240, 255, 0.05);
+            --button-text: var(--primary-color);
+            --button-shadow: inset 0 0 10px rgba(0, 240, 255, 0.1);
+            --button-hover-bg: rgba(0, 240, 255, 0.15);
+            --button-hover-shadow: inset 0 0 20px rgba(0, 240, 255, 0.3), 0 0 15px rgba(0, 240, 255, 0.3);
+            --button-text-shadow: 0 0 5px var(--primary-color);
+            
+            --seg-bg: #050914;
+            --seg-border: 2px solid #1e293b;
+            --seg-shadow: inset 0 0 20px rgba(0,0,0,1);
+            --seg-inactive-shadow: inset 0 0 5px rgba(0,0,0,0.8);
+            --seg-active-shadow: 0 0 25px var(--led-glow), 0 0 10px var(--red-active), inset 0 0 5px rgba(255,255,255,0.5);
+            
+            --logic-bg: #0b1120;
+            --logic-color: #64748b;
+            --logic-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+            --logic-on-bg: rgba(0, 240, 255, 0.1);
+            --logic-on-color: var(--primary-color);
+            --logic-on-shadow: 0 0 15px rgba(0, 240, 255, 0.4), inset 0 0 10px rgba(0, 240, 255, 0.3);
+            --logic-text-shadow: 0 0 8px var(--primary-color);
+            
+            --wire-shadow: 0 0 3px rgba(0,0,0,0.8);
+            --wire-flow-shadow: 0 0 10px var(--primary-color), 0 0 2px var(--primary-color) inset;
+            
+            --comp-bg: #0b1120;
+            --comp-shadow: 0 0 8px rgba(0,240,255,0.3);
+            --node-shadow: 0 0 5px var(--primary-color);
+            
+            --svg-core-fill: #0b1120;
+            --svg-core-stroke: var(--wire-off);
+            --svg-arrows: var(--wire-off);
+            
+            --out-bg: #0b1120;
+            --out-shadow: inset 0 0 15px rgba(0,0,0,0.8);
+            --out-text: #64748b;
+            
+            --title-shadow: 0 0 10px var(--primary-color);
+            --text-glow: 0 0 8px var(--primary-color);
         }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
+        :root[data-theme="light"] {
+            --primary-color: #1a365d;
+            --bg-color: #f3f4f6;
+            --panel-bg: #ffffff;
+            --red-active: #ff0000;
+            --red-inactive: #e5e7eb;
+            --led-glow: rgba(255, 0, 0, 0.8);
+            --border-color: #d1d5db;
+            --text-color: #4b5563;
+            --wire-off: #cbd5e1; 
+            
+            --bg-pattern: none;
+            --panel-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --panel-backdrop: blur(0px);
+            --input-bg: #ffffff;
+            --input-focus-shadow: 0 0 0 3px rgba(26, 54, 93, 0.2);
+            
+            --button-bg: var(--primary-color);
+            --button-text: #ffffff;
+            --button-shadow: none;
+            --button-hover-bg: #152c4e;
+            --button-hover-shadow: none;
+            --button-text-shadow: none;
+            
+            --seg-bg: #2d3748;
+            --seg-border: 2px solid transparent;
+            --seg-shadow: none;
+            --seg-inactive-shadow: none;
+            --seg-active-shadow: 0 0 20px var(--led-glow), 0 0 10px var(--red-active);
+            
+            --logic-bg: #ffffff;
+            --logic-color: var(--primary-color);
+            --logic-shadow: none;
+            --logic-on-bg: var(--primary-color);
+            --logic-on-color: #ffffff;
+            --logic-on-shadow: none;
+            --logic-text-shadow: none;
+            
+            --wire-shadow: none;
+            --wire-flow-shadow: 0 0 5px rgba(26, 54, 93, 0.5);
+            
+            --comp-bg: #ffffff;
+            --comp-shadow: none;
+            --node-shadow: none;
+            
+            --svg-core-fill: #ffffff;
+            --svg-core-stroke: var(--primary-color);
+            --svg-arrows: #94a3b8;
+            
+            --out-bg: #f3f4f6;
+            --out-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+            --out-text: #6b7280;
+            
+            --title-shadow: none;
+            --text-glow: none;
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            padding: 20px;
+            font-family: 'Sarabun', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            background-image: var(--bg-pattern);
+            background-size: 30px 30px;
+            background-position: center center;
+            margin: 0;
+            transition: background-color 0.3s, color 0.3s, background-image 0.3s;
         }
 
-        .dashboard {
+        .formal-border {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
             background-color: var(--panel-bg);
-            border-radius: 24px;
-            padding: 2rem;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-            max-width: 1000px; /* ขยายให้กว้างขึ้นเพื่อรองรับวงจร */
-            width: 100%;
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 2rem;
+            box-shadow: var(--panel-shadow);
+            backdrop-filter: var(--panel-backdrop);
+            transition: all 0.3s;
         }
 
-        @media (min-width: 950px) {
-            .dashboard {
-                grid-template-columns: 1.5fr 1fr; /* แบ่งคอลัมน์ ฝั่งวงจรใหญ่กว่า */
-            }
-        }
-
-        .header {
-            grid-column: 1 / -1;
-            text-align: center;
-            border-bottom: 1px solid #334155;
-            padding-bottom: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 1.5rem;
-        }
-
-        .header-title h1 {
-            font-size: 1.8rem;
-            color: var(--accent);
-            margin-bottom: 0.5rem;
-        }
-
-        .header-title p {
-            color: var(--text-muted);
-            font-size: 0.95rem;
-        }
-
-        /* ----- ส่วนกรอกชื่อนักเรียน ----- */
-        .student-name-container {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 15px;
-            margin-top: 10px;
-            width: 100%;
-            max-width: 500px;
-            background: rgba(255, 255, 255, 0.05);
-            padding: 15px 20px;
-            border-radius: 12px;
-            border: 1px solid #334155;
-        }
-
-        .student-name-container label {
-            color: var(--accent);
-            font-weight: bold;
-            white-space: nowrap;
-        }
-
-        .student-name-input {
-            width: 100%;
-            padding: 10px 15px;
-            font-size: 1rem;
-            background-color: var(--input-bg);
-            border: 1px solid #475569;
+        .formal-input {
+            border: 1px solid var(--border-color);
             border-radius: 6px;
-            color: var(--text-main);
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        .student-name-input:focus { border-color: var(--accent); }
-
-        /* =========================================
-           ส่วนวงจรไฟฟ้า (Circuit Simulator UI)
-           ========================================= */
-        .display-section {
-            display: flex;
-            flex-direction: column;
-            background-color: #1a1a1a; /* พื้นหลังสีเข้มกว่าแผงควบคุม */
-            background-image: 
-                linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-            background-size: 20px 20px; /* ลายตารางกริดจำลอง */
-            border-radius: 16px;
-            padding: 2rem 1rem;
-            box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.5);
-            overflow-x: auto; /* เลื่อนดูได้ในจอมือถือ */
-        }
-
-        .circuit-diagram {
-            display: flex;
-            justify-content: center;
-            align-items: stretch;
-            min-width: 500px; /* บังคับความกว้างขั้นต่ำไม่ให้วงจรเละ */
-            margin: auto;
-        }
-
-        /* --- เสาสวิตช์ซ้ายและขวา --- */
-        .switches-column {
-            display: flex;
-            flex-direction: column;
-            justify-content: space-evenly;
-            width: 150px;
-            padding: 10px 0;
-        }
-
-        /* --- สวิตช์แต่ละตัว --- */
-        .circuit-switch {
-            display: flex;
-            align-items: center;
-            cursor: pointer;
-            height: 30px;
-            opacity: 0.85;
-            transition: opacity 0.2s;
-        }
-
-        .circuit-switch:hover { opacity: 1; }
-
-        /* สายไฟ */
-        .wire {
-            height: 2px;
-            background-color: var(--wire-off);
-            transition: background-color 0.2s;
-        }
-        .wire.incoming { 
-            width: 30px; 
-            background-color: var(--wire-on); /* สายฝั่งไฟเข้าสีเขียวเสมอ */
-        }
-        .wire.outgoing { 
-            flex-grow: 1; 
-        }
-
-        /* เมื่อสวิตช์ปิด (ทำงาน) สายไฟขาออกจะกลายเป็นสีเขียว */
-        .circuit-switch.closed .wire.outgoing {
-            background-color: var(--wire-on);
-        }
-
-        /* โครงสร้างตัวสวิตช์ */
-        .switch-body {
-            position: relative;
-            width: 36px;
-            height: 10px;
-        }
-
-        .node {
-            position: absolute;
-            top: 1px;
-            width: 8px;
-            height: 8px;
-            background-color: white;
-            border-radius: 50%;
-            z-index: 2;
-        }
-        .node-left { left: 0; }
-        .node-right { right: 0; }
-
-        .lever {
-            position: absolute;
-            top: 4px;
-            left: 4px;
-            width: 30px;
-            height: 2px;
-            background-color: var(--wire-on);
-            transform-origin: left center;
-            transform: rotate(-35deg); /* เปิดวงจร (กระดกขึ้น) */
-            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            z-index: 1;
-        }
-
-        .circuit-switch.closed .lever {
-            transform: rotate(0deg); /* ปิดวงจร (สับลง) */
-        }
-
-        /* จัดการสวิตช์ฝั่งขวา (Right Side) ให้กลับด้าน */
-        .circuit-switch.right-side .lever {
-            transform-origin: right center;
-            left: auto;
-            right: 4px;
-            transform: rotate(35deg); /* กระดกขึ้นฝั่งขวา */
-        }
-        .circuit-switch.right-side.closed .lever {
-            transform: rotate(0deg);
-        }
-
-        .pin-label {
-            color: var(--text-main);
-            font-family: monospace;
-            font-size: 14px;
-            padding: 0 8px;
-        }
-
-        /* --- ชิป IC ตรงกลาง --- */
-        .ic-chip {
-            border: 2px solid #64748b;
-            border-radius: 8px;
-            padding: 30px 40px;
-            background: rgba(15, 23, 42, 0.8);
-            position: relative;
-            margin: 0 5px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        /* จุดเชื่อมต่อขอบ IC */
-        .circuit-switch::after {
-            content: '';
-            position: absolute;
-            width: 6px;
-            height: 6px;
-            background: white;
-            border-radius: 50%;
-            top: 50%;
-            transform: translateY(-50%);
-        }
-        .switches-column.left .circuit-switch::after { right: -5px; }
-        .switches-column.right .circuit-switch::after { left: -5px; }
-
-        /* ขา Ground */
-        .gnd-connection {
-            position: absolute;
-            bottom: -30px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        .gnd-pin {
-            width: 6px; height: 6px; border-radius: 50%; background: white; margin-bottom: 2px;
-        }
-        .gnd-connection span {
-            color: var(--text-main); font-size: 12px; font-family: monospace; line-height: 1;
-        }
-        .gnd-wire {
-            width: 2px; height: 20px; background-color: var(--wire-gnd);
-        }
-
-        /* --- ตัวหลอด 7-Segment --- */
-        .segment-container {
-            position: relative;
-            width: 100px;
-            height: 180px;
-        }
-
-        .segment {
-            position: absolute;
-            background-color: var(--led-off);
-            border-radius: 8px;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .segment span {
-            display: none; /* ซ่อนตัวอักษร a-g ที่อยู่บนแท่งไฟ */
-            color: rgba(255, 255, 255, 0.1);
-            font-size: 10px;
-            font-weight: bold;
-        }
-
-        .segment.on {
-            background-color: var(--led-on);
-            box-shadow: 0 0 10px var(--led-on), 0 0 20px var(--led-glow);
-        }
-
-        .segment.on span { color: rgba(0, 0, 0, 0.5); }
-
-        /* ตำแหน่งและขนาดของแกนต่างๆ (ย่อขนาดลงนิดหน่อยให้พอดี IC) */
-        .h { width: 60px; height: 12px; left: 20px; }
-        .v { width: 12px; height: 60px; }
-
-        .seg-a { top: 0; }
-        .seg-b { top: 15px; right: 5px; }
-        .seg-c { bottom: 15px; right: 5px; }
-        .seg-d { bottom: 0; }
-        .seg-e { bottom: 15px; left: 5px; }
-        .seg-f { top: 15px; left: 5px; }
-        .seg-g { top: 84px; left: 20px; }
-
-
-        /* =========================================
-           ส่วนแผงควบคุมและแสดงผล (ขวา)
-           ========================================= */
-        .control-section {
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-start;
-            gap: 1.5rem;
-        }
-
-        /* แผงแสดงผลตัวเลข */
-        .result-panel {
-            background-color: #0f172a;
-            border: 1px solid #334155;
-            border-radius: 12px;
-            padding: 1.5rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .result-panel h3 {
-            color: var(--text-muted);
-            font-size: 1.1rem;
-        }
-
-        .output-number {
-            font-size: 3.5rem;
-            font-weight: bold;
-            color: var(--led-on); /* ใช้สีเดียวกับหลอดไฟ */
-            background: rgba(255, 255, 255, 0.05);
-            width: 70px;
-            height: 70px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 12px;
-            text-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
-        }
-
-        .input-group {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .input-label {
-            color: var(--text-muted);
-            font-size: 0.9rem;
-        }
-
-        .text-input {
-            width: 100%;
-            padding: 15px;
-            font-size: 1.2rem;
             background-color: var(--input-bg);
-            border: 2px solid #334155;
-            border-radius: 8px;
-            color: var(--text-main);
+            color: var(--primary-color);
             outline: none;
-            transition: border-color 0.2s;
-            letter-spacing: 2px;
-            text-transform: lowercase;
+            transition: all 0.3s;
         }
 
-        .text-input:focus { border-color: var(--accent); }
+        .formal-input:focus {
+            box-shadow: var(--input-focus-shadow);
+            border-color: var(--primary-color);
+        }
 
-        .btn-clear {
-            background-color: #334155;
-            color: var(--text-main);
-            border: none;
-            padding: 12px;
-            font-size: 1rem;
-            border-radius: 8px;
+        .formal-button {
+            border: 1px solid var(--primary-color);
+            border-radius: 6px;
+            background-color: var(--button-bg);
+            color: var(--button-text);
             cursor: pointer;
-            transition: background-color 0.2s;
-            font-weight: 600;
-        }
-
-        .btn-clear:hover { background-color: var(--danger); color: white; }
-
-        /* แผงแสดงสถานะ Logic */
-        .logic-panel {
-            background-color: #0f172a;
-            border: 1px solid #334155;
-            border-radius: 12px;
-            padding: 1.5rem;
-        }
-
-        .logic-panel h3 {
-            font-size: 1rem;
-            margin-bottom: 1rem;
-            color: var(--text-muted);
-        }
-
-        .logic-table {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 1.2rem;
-            font-weight: bold;
-            text-align: center;
-        }
-
-        .logic-item {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .logic-label {
-            font-size: 0.8rem;
-            color: var(--text-muted);
+            transition: all 0.2s;
+            font-weight: 700;
             text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: var(--button-shadow);
+            text-shadow: var(--button-text-shadow);
         }
 
-        .logic-value {
-            color: var(--accent);
-            background: rgba(59, 130, 246, 0.1);
-            padding: 4px 8px;
-            border-radius: 4px;
+        .formal-button:hover {
+            background-color: var(--button-hover-bg);
+            box-shadow: var(--button-hover-shadow);
         }
-        .logic-value.active {
-            color: var(--led-on); /* เปลี่ยนเป็นสีแดงตามหลอด */
-            background: rgba(239, 68, 68, 0.1);
+
+        .formal-button:active {
+            transform: scale(0.98);
+        }
+
+        /* 7-Segment Display */
+        .segment-display {
+            position: relative;
+            width: 140px;
+            height: 220px;
+            background-color: var(--seg-bg);
+            border: var(--seg-border);
+            border-radius: 12px;
+            padding: 10px;
+            box-shadow: var(--seg-shadow);
+            transition: all 0.3s;
+        }
+
+        .seg {
+            position: absolute;
+            background-color: var(--red-inactive);
+            border-radius: 6px;
+            transition: all 0.15s ease-out;
+            opacity: 0.8;
+            box-shadow: var(--seg-inactive-shadow);
+        }
+
+        .seg.active {
+            background-color: var(--red-active);
+            box-shadow: var(--seg-active-shadow);
+            opacity: 1;
+        }
+
+        .seg-a { top: 10px; left: 25px; width: 90px; height: 14px; }
+        .seg-b { top: 25px; right: 10px; width: 14px; height: 80px; }
+        .seg-c { bottom: 25px; right: 10px; width: 14px; height: 80px; }
+        .seg-d { bottom: 10px; left: 25px; width: 90px; height: 14px; }
+        .seg-e { bottom: 25px; left: 10px; width: 14px; height: 80px; }
+        .seg-f { top: 25px; left: 10px; width: 14px; height: 80px; }
+        .seg-g { top: 100px; left: 25px; width: 90px; height: 14px; }
+
+        /* Logic state badges */
+        .logic-badge {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            font-size: 1.2rem;
+            transition: all 0.3s;
+            background-color: var(--logic-bg);
+            color: var(--logic-color);
+            box-shadow: var(--logic-shadow);
+        }
+
+        .logic-badge.on {
+            background-color: var(--logic-on-bg);
+            color: var(--logic-on-color);
+            border-color: var(--primary-color);
+            box-shadow: var(--logic-on-shadow);
+            text-shadow: var(--logic-text-shadow);
+        }
+
+        /* วงจรจำลอง (Circuit Diagram) */
+        .circuit-line {
+            background-color: var(--wire-off);
+            box-shadow: var(--wire-shadow);
+            transition: background-color 0.3s, box-shadow 0.3s;
+            z-index: 0;
+        }
+
+        /* Current Flow Animations */
+        .wire-h {
+            background-color: var(--wire-off);
+        }
+        .wire-h.flow-right {
+            background-image: repeating-linear-gradient(90deg, var(--primary-color) 0, var(--primary-color) 4px, transparent 4px, transparent 8px);
+            background-size: 16px 100%;
+            animation: move-right 0.4s linear infinite;
+            box-shadow: var(--wire-flow-shadow);
+        }
+        .wire-h.flow-left {
+            background-image: repeating-linear-gradient(90deg, var(--primary-color) 0, var(--primary-color) 4px, transparent 4px, transparent 8px);
+            background-size: 16px 100%;
+            animation: move-left 0.4s linear infinite;
+            box-shadow: var(--wire-flow-shadow);
+        }
+
+        .wire-v {
+            background-color: var(--wire-off);
+        }
+        .wire-v.flow-down {
+            background-image: repeating-linear-gradient(180deg, var(--primary-color) 0, var(--primary-color) 4px, transparent 4px, transparent 8px);
+            background-size: 100% 16px;
+            animation: move-down 0.4s linear infinite;
+            box-shadow: var(--wire-flow-shadow);
+        }
+        .wire-v.flow-up {
+            background-image: repeating-linear-gradient(180deg, var(--primary-color) 0, var(--primary-color) 4px, transparent 4px, transparent 8px);
+            background-size: 100% 16px;
+            animation: move-up 0.4s linear infinite;
+            box-shadow: var(--wire-flow-shadow);
+        }
+
+        @keyframes move-right { from { background-position: 0 0; } to { background-position: 16px 0; } }
+        @keyframes move-left { from { background-position: 0 0; } to { background-position: -16px 0; } }
+        @keyframes move-down { from { background-position: 0 0; } to { background-position: 0 16px; } }
+        @keyframes move-up { from { background-position: 0 0; } to { background-position: 0 -16px; } }
+
+        .switch-lever {
+            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s, box-shadow 0.3s;
+            transform-origin: bottom center;
+        }
+
+        .switch-lever.active {
+            background-color: var(--primary-color) !important;
+            box-shadow: 0 0 8px var(--primary-color);
+        }
+
+        /* LED Symbols in Circuit */
+        .circuit-led {
+            transition: all 0.3s;
+            background: transparent !important;
+        }
+
+        body.ca-mode .circuit-led {
+            transform: rotate(180deg);
+        }
+
+        .circuit-led .led-glow-circle {
+            opacity: 0;
+            filter: none;
+        }
+
+        .circuit-led.active .led-glow-circle {
+            opacity: 0.35 !important;
+            filter: blur(8px) !important;
+            fill: var(--red-active);
+        }
+
+        .circuit-led .led-outline-circle {
+            stroke: var(--wire-off);
+            stroke-dasharray: 4 2;
+            transition: all 0.3s;
+        }
+
+        .circuit-led.active .led-outline-circle {
+            stroke: var(--red-active);
+            stroke-dasharray: none;
+        }
+
+        .circuit-led .led-core-group {
+            filter: none;
+        }
+
+        .circuit-led.active .led-core-group {
+            filter: drop-shadow(0 0 5px var(--red-active));
+        }
+
+        .circuit-led .led-triangle {
+            stroke: var(--svg-core-stroke);
+            fill: var(--svg-core-fill);
+            transition: all 0.3s;
+        }
+
+        .circuit-led.active .led-triangle {
+            stroke: #fff;
+            fill: var(--red-active);
+        }
+
+        .circuit-led .led-line {
+            stroke: var(--svg-core-stroke);
+            transition: all 0.3s;
+        }
+
+        .circuit-led.active .led-line {
+            stroke: #fff;
+        }
+
+        .circuit-led .led-arrows {
+            filter: none;
+        }
+
+        .circuit-led .led-arrows line,
+        .circuit-led .led-arrows polygon {
+            stroke: var(--svg-arrows);
+            fill: var(--svg-arrows);
+            transition: all 0.3s;
+        }
+
+        .circuit-led.active .led-arrows {
+            filter: drop-shadow(0 0 8px var(--red-active));
+        }
+
+        .circuit-led.active .led-arrows line,
+        .circuit-led.active .led-arrows polygon {
+            stroke: var(--red-active);
+            fill: var(--red-active);
+        }
+        
+        .output-box {
+            font-family: 'Orbitron', sans-serif;
+            transition: all 0.3s;
         }
     </style>
 </head>
-<body>
 
-    <main class="dashboard">
-        <header class="header">
-            <div class="header-title">
-                <h1>ระบบจำลองวงจร 7-Segment</h1>
-                <p>คลิกที่ "ก้านสวิตช์" เพื่อจำลองการจ่ายกระแสไฟเข้าสู่ชิป IC</p>
-            </div>
+<body class="min-h-screen p-4 md:p-8 flex flex-col items-center">
 
-            <div class="student-name-container">
-                <label for="studentName">ข้อมูลผู้เรียน:</label>
-                <input type="text" id="studentName" class="student-name-input" placeholder="ระบุ ชื่อ-นามสกุล / เลขที่" autocomplete="off">
-            </div>
-        </header>
+    <!-- Theme Toggle Button -->
+    <div class="fixed top-4 right-4 z-50">
+        <button onclick="toggleTheme()" class="formal-button px-4 py-2 text-sm shadow-lg flex items-center gap-2">
+            <svg id="theme-icon-dark" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style="display: none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+            <svg id="theme-icon-light" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+            <span id="theme-text">LIGHT MODE</span>
+        </button>
+    </div>
 
-        <!-- ส่วนแสดงผล (ซ้าย) วงจรไฟฟ้า -->
-        <section class="display-section">
-            <div class="circuit-diagram">
-                
-                <!-- สวิตช์ฝั่งซ้าย (a, b, c, d) -->
-                <div class="switches-column left">
-                    <div class="circuit-switch" data-id="a">
-                        <div class="wire incoming"></div>
-                        <div class="switch-body">
-                            <div class="node node-left"></div>
-                            <div class="lever"></div>
-                            <div class="node node-right"></div>
-                        </div>
-                        <div class="wire outgoing"></div>
-                        <span class="pin-label">a</span>
+    <header class="text-center mb-8 max-w-4xl w-full">
+        <h1 class="text-3xl md:text-4xl font-bold mb-2 transition-all" style="color: var(--primary-color); text-shadow: var(--title-shadow);">ระบบจำลองวงจร 7-Segment</h1>
+        <p class="text-lg opacity-80 transition-colors" style="color: var(--text-color);">คลิกที่ "ก้านสวิตช์" เพื่อจำลองการจ่ายกระแสไฟเข้าสู่ชิป IC</p>
+
+        <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-4">
+            <label class="font-bold text-lg transition-colors" style="color: var(--primary-color);">ข้อมูลผู้เรียน:</label>
+            <input type="text" placeholder="ระบุ ชื่อ-นามสกุล / เลขที่"
+                class="formal-input px-4 py-2 w-full sm:w-80 text-center text-lg shadow-lg">
+        </div>
+    </header>
+
+    <main class="w-full max-w-7xl grid grid-cols-1 xl:grid-cols-12 gap-8">
+
+        <!-- Left: Schematic Diagram -->
+        <div class="formal-border p-6 xl:col-span-8 flex flex-col justify-center overflow-x-auto relative">
+            <h3 class="absolute top-4 left-6 text-lg font-bold transition-colors" style="color: var(--primary-color); opacity: 0.7;">CIRCUIT SCHEMATIC</h3>
+
+            <div class="relative w-[700px] h-[450px] mx-auto mt-4">
+                <!-- Top Main Wire -->
+                <div id="main-wire-top" class="absolute top-[40px] left-[91px] right-[40px] h-[2px] circuit-line wire-h main-wire"></div>
+                <!-- Bottom Main Wire -->
+                <div id="main-wire-bottom" class="absolute bottom-[40px] left-[91px] right-[40px] h-[2px] circuit-line wire-h main-wire"></div>
+
+                <!-- Power Supply (Vs) -->
+                <div class="absolute top-[40px] bottom-[40px] right-[40px] w-[2px] flex flex-col items-center">
+                    <div id="battery-wire-top" class="w-[2px] h-[150px] circuit-line wire-v main-wire"></div>
+                    
+                    <div class="flex flex-col items-center justify-center py-2 relative z-10 w-12 transition-colors" style="background-color: var(--bg-color);">
+                        <div id="bat-pos" class="w-10 h-[2px] mb-2 transition-all" style="background-color: var(--primary-color); box-shadow: var(--node-shadow);"></div>
+                        <div id="bat-neg" class="w-5 h-[4px] transition-all" style="background-color: var(--primary-color); box-shadow: var(--node-shadow);"></div>
+                        <span id="vs-label" class="absolute left-10 font-bold text-2xl italic transition-all" style="color: var(--primary-color); text-shadow: var(--text-glow);">V<sub class="text-sm">s</sub></span>
                     </div>
                     
-                    <div class="circuit-switch" data-id="b">
-                        <div class="wire incoming"></div>
-                        <div class="switch-body">
-                            <div class="node node-left"></div>
-                            <div class="lever"></div>
-                            <div class="node node-right"></div>
-                        </div>
-                        <div class="wire outgoing"></div>
-                        <span class="pin-label">b</span>
-                    </div>
-
-                    <div class="circuit-switch" data-id="c">
-                        <div class="wire incoming"></div>
-                        <div class="switch-body">
-                            <div class="node node-left"></div>
-                            <div class="lever"></div>
-                            <div class="node node-right"></div>
-                        </div>
-                        <div class="wire outgoing"></div>
-                        <span class="pin-label">c</span>
-                    </div>
-
-                    <div class="circuit-switch" data-id="d">
-                        <div class="wire incoming"></div>
-                        <div class="switch-body">
-                            <div class="node node-left"></div>
-                            <div class="lever"></div>
-                            <div class="node node-right"></div>
-                        </div>
-                        <div class="wire outgoing"></div>
-                        <span class="pin-label">d</span>
-                    </div>
+                    <div id="battery-wire-bottom" class="w-[2px] flex-1 circuit-line wire-v main-wire"></div>
                 </div>
 
-                <!-- ตัวชิป IC ตรงกลาง -->
-                <div class="ic-chip">
-                    <div class="segment-container" id="segmentDisplay">
-                        <div class="segment h seg-a" data-id="a"><span>a</span></div>
-                        <div class="segment v seg-b" data-id="b"><span>b</span></div>
-                        <div class="segment v seg-c" data-id="c"><span>c</span></div>
-                        <div class="segment h seg-d" data-id="d"><span>d</span></div>
-                        <div class="segment v seg-e" data-id="e"><span>e</span></div>
-                        <div class="segment v seg-f" data-id="f"><span>f</span></div>
-                        <div class="segment h seg-g" data-id="g"><span>g</span></div>
-                    </div>
-                    
-                    <!-- ขา Ground -->
-                    <div class="gnd-connection">
-                        <div class="gnd-pin"></div>
-                        <span>gnd</span>
-                        <div class="gnd-wire"></div>
-                    </div>
-                </div>
-
-                <!-- สวิตช์ฝั่งขวา (e, f, g) -->
-                <div class="switches-column right">
-                    <div class="circuit-switch right-side" data-id="e">
-                        <span class="pin-label">e</span>
-                        <div class="wire outgoing"></div>
-                        <div class="switch-body">
-                            <div class="node node-left"></div>
-                            <div class="lever"></div>
-                            <div class="node node-right"></div>
-                        </div>
-                        <div class="wire incoming"></div>
-                    </div>
-
-                    <div class="circuit-switch right-side" data-id="f">
-                        <span class="pin-label">f</span>
-                        <div class="wire outgoing"></div>
-                        <div class="switch-body">
-                            <div class="node node-left"></div>
-                            <div class="lever"></div>
-                            <div class="node node-right"></div>
-                        </div>
-                        <div class="wire incoming"></div>
-                    </div>
-
-                    <div class="circuit-switch right-side" data-id="g">
-                        <span class="pin-label">g</span>
-                        <div class="wire outgoing"></div>
-                        <div class="switch-body">
-                            <div class="node node-left"></div>
-                            <div class="lever"></div>
-                            <div class="node node-right"></div>
-                        </div>
-                        <div class="wire incoming"></div>
-                    </div>
-                </div>
-
-            </div>
-        </section>
-
-        <!-- ส่วนควบคุมและสถานะ (ขวา) -->
-        <section class="control-section">
-            
-            <div class="result-panel">
-                <h3>ผลลัพธ์จากวงจร (Output)</h3>
-                <div class="output-number" id="resultNumber">-</div>
-            </div>
-
-            <div class="input-group">
-                <label class="input-label" for="letterInput">หรือพิมพ์ตัวอักษรเพื่อสับสวิตช์อัตโนมัติ (เช่น a b c):</label>
-                <input type="text" id="letterInput" class="text-input" placeholder="พิมพ์ a-g ที่นี่..." autocomplete="off">
-                <button class="btn-clear" id="btnClear">ปิดสวิตช์ทั้งหมด (Clear / Open Circuit)</button>
-            </div>
-
-            <div class="logic-panel">
-                <h3>สถานะลอจิก (Logic State)</h3>
-                <div class="logic-table" id="logicTable">
-                    <!-- ตาราง Logic จะถูกสร้างด้วย JavaScript -->
+                <!-- The 7 Parallel Branches -->
+                <div id="circuit-branches" class="absolute top-[40px] bottom-[40px] left-[40px] right-[100px] flex justify-between px-4 z-10">
                 </div>
             </div>
-        </section>
+        </div>
+
+        <!-- Right: 7-Segment & Controls -->
+        <div class="xl:col-span-4 flex flex-col gap-6">
+
+            <!-- 7-Segment Display Panel -->
+            <div class="formal-border p-6 flex flex-col items-center justify-center">
+                <div class="segment-display">
+                    <div id="seg-a" class="seg seg-a"></div>
+                    <div id="seg-b" class="seg seg-b"></div>
+                    <div id="seg-c" class="seg seg-c"></div>
+                    <div id="seg-d" class="seg seg-d"></div>
+                    <div id="seg-e" class="seg seg-e"></div>
+                    <div id="seg-f" class="seg seg-f"></div>
+                    <div id="seg-g" class="seg seg-g"></div>
+                </div>
+            </div>
+
+            <!-- Output Display -->
+            <div class="formal-border p-6 flex items-center justify-between">
+                <h3 class="text-xl font-bold transition-colors" style="color: var(--primary-color);">ผลลัพธ์ (OUTPUT)</h3>
+                <div class="w-16 h-16 flex items-center justify-center text-4xl font-bold rounded-lg border border-[var(--border-color)] transition-all" style="background-color: var(--out-bg); box-shadow: var(--out-shadow);">
+                    <span id="output-text" class="output-box" style="color: var(--out-text);">-</span>
+                </div>
+            </div>
+
+            <!-- Mode Selection -->
+            <div class="flex flex-col gap-2">
+                <label class="font-bold transition-colors" style="color: var(--primary-color);">โหมดการทำงาน (MODE):</label>
+                <select id="mode-select" class="formal-input w-full p-3 text-lg font-bold" style="font-family: 'Sarabun', sans-serif; appearance: none; text-align: center; cursor: pointer;" onchange="updateUI()">
+                    <option value="cc">Common Cathode (แคโทดร่วม: 1=ON)</option>
+                    <option value="ca">Common Anode (แอโนดร่วม: 0=ON)</option>
+                </select>
+            </div>
+
+            <!-- Auto Control -->
+            <div class="flex flex-col gap-2">
+                <label class="font-bold transition-colors" style="color: var(--primary-color);">AUTO CONTROL (a-g):</label>
+                <input type="text" id="auto-input" placeholder="e.g. abcdefg"
+                    class="formal-input w-full p-4 text-lg text-center tracking-widest uppercase font-bold"
+                    style="font-family: 'Orbitron', sans-serif;"
+                    oninput="handleAutoInput(this.value)">
+            </div>
+
+            <button class="formal-button w-full py-4 text-lg shadow-lg" onclick="clearAll()">
+                SYSTEM RESET (CLEAR)
+            </button>
+
+            <!-- Logic State -->
+            <div class="formal-border p-5">
+                <h3 class="text-center font-bold mb-4 transition-colors" style="color: var(--primary-color); opacity: 0.8; letter-spacing: 1px;">LOGIC STATE</h3>
+                <div class="flex justify-between px-2">
+                    <div class="flex flex-col items-center gap-2"><span class="text-sm font-bold transition-colors" style="color: var(--primary-color);">A</span><div id="logic-a" class="logic-badge">0</div></div>
+                    <div class="flex flex-col items-center gap-2"><span class="text-sm font-bold transition-colors" style="color: var(--primary-color);">B</span><div id="logic-b" class="logic-badge">0</div></div>
+                    <div class="flex flex-col items-center gap-2"><span class="text-sm font-bold transition-colors" style="color: var(--primary-color);">C</span><div id="logic-c" class="logic-badge">0</div></div>
+                    <div class="flex flex-col items-center gap-2"><span class="text-sm font-bold transition-colors" style="color: var(--primary-color);">D</span><div id="logic-d" class="logic-badge">0</div></div>
+                    <div class="flex flex-col items-center gap-2"><span class="text-sm font-bold transition-colors" style="color: var(--primary-color);">E</span><div id="logic-e" class="logic-badge">0</div></div>
+                    <div class="flex flex-col items-center gap-2"><span class="text-sm font-bold transition-colors" style="color: var(--primary-color);">F</span><div id="logic-f" class="logic-badge">0</div></div>
+                    <div class="flex flex-col items-center gap-2"><span class="text-sm font-bold transition-colors" style="color: var(--primary-color);">G</span><div id="logic-g" class="logic-badge">0</div></div>
+                </div>
+            </div>
+
+        </div>
     </main>
 
     <script>
-        const appState = {
-            segments: { a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0 }
-        };
+        const state = { a: false, b: false, c: false, d: false, e: false, f: false, g: false };
+        const labels = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
 
         const digitPatterns = [
             '1111110', // 0
@@ -619,110 +518,213 @@
             '1111011'  // 9
         ];
 
-        const segmentsElements = document.querySelectorAll('.segment');
-        const switchElements = document.querySelectorAll('.circuit-switch'); // อ้างอิงวงจรสวิตช์ตัวใหม่
-        const resultNumberEl = document.getElementById('resultNumber');
-        const logicTableEl = document.getElementById('logicTable');
-        const letterInputEl = document.getElementById('letterInput');
-        const btnClear = document.getElementById('btnClear');
+        const branchesContainer = document.getElementById('circuit-branches');
+        let branchesHTML = '';
 
-        function initApp() {
-            createLogicTable();
-            bindEvents();
-            renderUI(true); // วาดหน้าจอครั้งแรก
-        }
+        labels.forEach((lbl, index) => {
+            const isLast = (index === labels.length - 1);
+            const rsLabel = isLast ? `<span class="absolute left-6 top-1 font-bold text-sm transition-colors" style="color: var(--primary-color);">R<sub class="text-[10px]">s</sub></span>` : '';
 
-        function createLogicTable() {
-            const keys = Object.keys(appState.segments);
-            logicTableEl.innerHTML = keys.map(key => `
-                <div class="logic-item">
-                    <span class="logic-label">${key}</span>
-                    <span class="logic-value" id="logic-val-${key}">0</span>
+            branchesHTML += `
+                <div class="relative flex flex-col items-center w-[70px] h-full">
+                    <div id="wire-top-${lbl}" class="w-[2px] h-[30px] circuit-line wire-v"></div>
+                    
+                    <div class="w-4 h-10 border-2 rounded-sm relative z-10 flex items-center justify-center transition-all" style="border-color: var(--primary-color); background-color: var(--comp-bg); box-shadow: var(--comp-shadow);">
+                        ${rsLabel}
+                    </div>
+                    
+                    <div id="wire-mid1-${lbl}" class="w-[2px] h-[40px] circuit-line wire-v relative">
+                        <span class="absolute right-3 top-2 font-bold text-2xl uppercase transition-all" style="color: var(--primary-color); text-shadow: var(--text-glow); font-family: 'Orbitron', sans-serif;">${lbl}</span>
+                    </div>
+
+                    <div class="w-full h-16 relative flex justify-center cursor-pointer group" onclick="toggleSwitch('${lbl}')">
+                        <div class="w-3 h-3 rounded-full border-2 absolute top-0 z-20 transition-all" style="border-color: var(--primary-color); background-color: var(--comp-bg); box-shadow: var(--node-shadow);"></div>
+                        
+                        <div id="lever-${lbl}" class="switch-lever w-[2px] h-[60px] absolute bottom-0 transform -rotate-12 z-10" style="background-color: var(--wire-off);"></div>
+                        
+                        <div class="w-3 h-3 rounded-full border-2 absolute bottom-0 z-20 group-hover:scale-125 transition-all" style="border-color: var(--primary-color); background-color: var(--comp-bg); box-shadow: var(--node-shadow);"></div>
+                        
+                        <div class="absolute inset-0 z-30"></div>
+                    </div>
+
+                    <div id="wire-mid2-${lbl}" class="w-[2px] h-[15px] circuit-line wire-v"></div>
+
+                    <div class="relative flex flex-col items-center z-10 circuit-led" id="led-svg-${lbl}">
+                        <svg width="60" height="60" viewBox="-40 -40 80 80" class="overflow-visible">
+                            <circle cx="0" cy="0" r="28" class="led-glow-circle transition-all duration-300" fill="transparent" style="opacity: 0;" />
+                            <circle cx="0" cy="0" r="22" fill="transparent" stroke-width="2" class="led-outline-circle transition-all duration-300 opacity-60" />
+                            <g class="led-core-group transition-all duration-300">
+                                <polygon points="-16,-12 16,-12 0,16" class="led-triangle transition-all duration-300" stroke-width="2" />
+                                <line x1="-16" y1="16" x2="16" y2="16" class="led-line transition-all duration-300" stroke-width="3" />
+                            </g>
+                            <g transform="translate(18, -10)" class="led-arrows transition-colors duration-300">
+                                <line x1="0" y1="0" x2="12" y2="-12" stroke-width="2.5" stroke-linecap="round" />
+                                <polygon points="12,-12 6,-12 12,-6" />
+                                <line x1="-8" y1="-8" x2="4" y2="-20" stroke-width="2.5" stroke-linecap="round" />
+                                <polygon points="4,-20 -2,-20 4,-14" />
+                            </g>
+                        </svg>
+                    </div>
+
+                    <div id="wire-bot-${lbl}" class="w-[2px] flex-1 circuit-line wire-v"></div>
                 </div>
-            `).join('');
+            `;
+        });
+        branchesContainer.innerHTML = branchesHTML;
+
+        function toggleSwitch(id) {
+            state[id] = !state[id];
+            updateUI();
         }
 
-        function bindEvents() {
-            // เมื่อคลิกที่พื้นที่ของวงจรสวิตช์แต่ละตัว
-            switchElements.forEach(sw => {
-                sw.addEventListener('click', (e) => {
-                    const segId = e.currentTarget.getAttribute('data-id');
-                    appState.segments[segId] = appState.segments[segId] === 0 ? 1 : 0;
-                    renderUI(true); 
-                });
+        function handleAutoInput(value) {
+            for (let key in state) state[key] = false;
+            const chars = value.toLowerCase().split('');
+            chars.forEach(char => {
+                if (state[char] !== undefined) state[char] = true;
             });
-
-            // เมื่อพิมพ์ในช่อง Text Input
-            letterInputEl.addEventListener('input', (e) => {
-                const val = e.target.value.toLowerCase();
-                const matchedChars = val.match(/[a-g]/g) || [];
-                const activeSegs = [...new Set(matchedChars)]; // ตัดตัวซ้ำ
-
-                Object.keys(appState.segments).forEach(key => appState.segments[key] = 0);
-                
-                activeSegs.forEach(char => {
-                    appState.segments[char] = 1;
-                });
-
-                renderUI(false); 
-            });
-
-            // เมื่อกดปุ่ม Clear
-            btnClear.addEventListener('click', () => {
-                Object.keys(appState.segments).forEach(key => appState.segments[key] = 0);
-                renderUI(true);
-            });
+            updateUI();
         }
 
-        function renderUI(updateInput) {
+        function clearAll() {
+            for (let key in state) state[key] = false;
+            document.getElementById('auto-input').value = '';
+            updateUI();
+        }
+
+        function updateUI() {
+            let activeCount = 0;
             let currentPattern = '';
-            let activeLetters = [];
+            const mode = document.getElementById('mode-select').value;
+            const isCA = mode === 'ca';
 
-            // 1. อัปเดตหลอดไฟบนชิปและตารางลอจิก
-            segmentsElements.forEach(el => {
-                const segId = el.getAttribute('data-id');
-                const isOn = appState.segments[segId] === 1;
-                
-                el.classList.toggle('on', isOn);
-                
-                const logicValEl = document.getElementById(`logic-val-${segId}`);
-                logicValEl.textContent = appState.segments[segId];
-                logicValEl.classList.toggle('active', isOn);
-
-                currentPattern += appState.segments[segId];
-                if (isOn) activeLetters.push(segId);
-            });
-
-            // 2. อัปเดตการกระดกของสวิตช์และสีของเส้นสายไฟ
-            switchElements.forEach(sw => {
-                const segId = sw.getAttribute('data-id');
-                const isOn = appState.segments[segId] === 1;
-                
-                // ใช้คลาส 'closed' (วงจรปิด/สับสวิตช์ลง) เพื่อบังคับ CSS
-                sw.classList.toggle('closed', isOn);
-            });
-
-            // 3. อัปเดตช่องข้อความ
-            if (updateInput) {
-                letterInputEl.value = activeLetters.sort().join(' ');
+            // 1. Handle Power Supply Flip
+            const batLine1 = document.getElementById('bat-pos');
+            const batLine2 = document.getElementById('bat-neg');
+            
+            if (isCA) {
+                // Common Anode: Top is GND (Short), Bottom is VCC (Long)
+                batLine1.className = "w-5 h-[4px] mb-2 transition-all";
+                batLine2.className = "w-10 h-[2px] transition-all";
+                document.body.classList.add('ca-mode');
+            } else {
+                // Common Cathode: Top is VCC (Long), Bottom is GND (Short)
+                batLine1.className = "w-10 h-[2px] mb-2 transition-all";
+                batLine2.className = "w-5 h-[4px] transition-all";
+                document.body.classList.remove('ca-mode');
             }
 
-            // 4. คำนวณตัวเลขผลลัพธ์
+            // 2. Handle State & Elements
+            labels.forEach(lbl => {
+                const isActive = state[lbl];
+                const isLedOn = isActive; // Switch closed completes circuit in both modes
+                currentPattern += isLedOn ? '1' : '0';
+
+                // Toggle physical switch UI
+                const lever = document.getElementById(`lever-${lbl}`);
+                if (isActive) {
+                    lever.style.transform = 'rotate(0deg)';
+                    lever.classList.add('active');
+                } else {
+                    lever.style.transform = 'rotate(-15deg)';
+                    lever.classList.remove('active');
+                }
+
+                // Handle wire flow for individual branches
+                const wirePrefixes = ['wire-top', 'wire-mid1', 'wire-mid2', 'wire-bot'];
+                wirePrefixes.forEach(prefix => {
+                    const wire = document.getElementById(`${prefix}-${lbl}`);
+                    if (wire) {
+                        wire.classList.remove('flow-down', 'flow-up');
+                        if (isActive) {
+                            wire.classList.add(isCA ? 'flow-up' : 'flow-down');
+                        }
+                    }
+                });
+
+                // Handle LEDs
+                const ledElement = document.getElementById(`led-svg-${lbl}`);
+                if (isActive) ledElement.classList.add('active');
+                else ledElement.classList.remove('active');
+
+                const segEl = document.getElementById(`seg-${lbl}`);
+                if (isLedOn) segEl.classList.add('active');
+                else segEl.classList.remove('active');
+
+                // Update Logic State Badge
+                // In CC: VCC (1) drives it. So Closed = 1, Open = 0.
+                // In CA: GND (0) drives it. So Closed = 0, Open = 1.
+                const logicEl = document.getElementById(`logic-${lbl}`);
+                const logicValue = isCA ? (isActive ? '0' : '1') : (isActive ? '1' : '0');
+                logicEl.innerText = logicValue;
+                
+                // Keep the badge 'on' style when switch is active to show physical engagement
+                if (isActive) logicEl.classList.add('on');
+                else logicEl.classList.remove('on');
+
+                if (isActive) activeCount++;
+            });
+
+            // 3. Handle Main Wire Flow Direction
+            const mainTop = document.getElementById('main-wire-top');
+            const mainBot = document.getElementById('main-wire-bottom');
+            const batTop = document.getElementById('battery-wire-top');
+            const batBot = document.getElementById('battery-wire-bottom');
+
+            [mainTop, mainBot, batTop, batBot].forEach(w => {
+                w.classList.remove('flow-right', 'flow-left', 'flow-up', 'flow-down');
+            });
+
+            if (activeCount > 0) {
+                if (isCA) {
+                    mainTop.classList.add('flow-right');
+                    mainBot.classList.add('flow-left');
+                    batTop.classList.add('flow-down');
+                    batBot.classList.add('flow-down');
+                } else {
+                    mainTop.classList.add('flow-left');
+                    mainBot.classList.add('flow-right');
+                    batTop.classList.add('flow-up');
+                    batBot.classList.add('flow-up');
+                }
+            }
+
+            // 4. Decode the Output Number
+            const outputEl = document.getElementById('output-text');
             const matchedNumber = digitPatterns.indexOf(currentPattern);
-            
+
             if (currentPattern === '0000000') {
-                resultNumberEl.textContent = '-';
-                resultNumberEl.style.color = 'var(--text-muted)';
+                outputEl.innerText = '-';
+                outputEl.style.color = 'var(--out-text)';
             } else if (matchedNumber !== -1) {
-                resultNumberEl.textContent = matchedNumber;
-                resultNumberEl.style.color = 'var(--led-on)';
+                outputEl.innerText = matchedNumber;
+                outputEl.style.color = 'var(--red-active)';
             } else {
-                resultNumberEl.textContent = '?';
-                resultNumberEl.style.color = 'var(--danger)';
+                outputEl.innerText = '?';
+                outputEl.style.color = 'var(--red-active)';
             }
         }
 
-        document.addEventListener('DOMContentLoaded', initApp);
+        // Initialize UI on load
+        updateUI();
+
+        // Theme Toggle Logic
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            
+            if (newTheme === 'dark') {
+                document.getElementById('theme-icon-dark').style.display = 'none';
+                document.getElementById('theme-icon-light').style.display = 'block';
+                document.getElementById('theme-text').innerText = 'LIGHT MODE';
+            } else {
+                document.getElementById('theme-icon-light').style.display = 'none';
+                document.getElementById('theme-icon-dark').style.display = 'block';
+                document.getElementById('theme-text').innerText = 'DARK TECH';
+            }
+        }
     </script>
 </body>
+
 </html>
